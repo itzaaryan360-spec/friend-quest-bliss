@@ -111,6 +111,7 @@ const INITIAL_COINS: Omit<Coin, "collected">[] = [
 ];
 
 const FLAG_X = 5700;
+const REQUIRED_COOKIES = 8;
 
 export default function PragnaGame() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -147,6 +148,8 @@ export default function PragnaGame() {
     projectilesRef.current = [];
     coinsRef.current = INITIAL_COINS.map(c => ({ ...c, collected: false }));
     cameraRef.current = 0;
+    keysRef.current.clear();
+    frameRef.current = 0;
     scoreRef.current = 0;
     setScore(0);
     if (winAudioRef.current) {
@@ -195,9 +198,12 @@ export default function PragnaGame() {
       }
     };
     const onKeyUp = (e: KeyboardEvent) => keysRef.current.delete(e.key);
+    const clearKeys = () => keysRef.current.clear();
+    window.addEventListener("blur", clearKeys);
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
     return () => {
+      window.removeEventListener("blur", clearKeys);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
     };
@@ -208,6 +214,7 @@ export default function PragnaGame() {
     if (!canvas) return;
     const ctx = canvas.getContext("2d")!;
     let animId: number;
+    let lastTick = 0;
 
     const collides = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
       a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -228,209 +235,93 @@ export default function PragnaGame() {
 
     const drawMonster = (m: Monster) => {
       if (!m.alive) return;
-      const cx = m.x - cameraRef.current;
-      if (cx < -50 || cx > CANVAS_W + 50) return;
-      // Body - dark shadow monster
-      ctx.fillStyle = "#111111"; // almost black
-      ctx.fillRect(cx + 4, y(m), m.w - 8, m.h);
-      ctx.fillRect(cx, y(m) + 8, m.w, m.h - 8);
-      // Eyes - Glowing red
-      ctx.fillStyle = "#ff3333";
-      ctx.fillRect(cx + 8, y(m) + 10, 6, 6);
-      ctx.fillRect(cx + 20, y(m) + 10, 6, 6);
-      // Pupils - Bright yellow/white center for glow effect
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(cx + 10, y(m) + 12, 2, 2);
-      ctx.fillRect(cx + 22, y(m) + 12, 2, 2);
-      // Spikes - Dark grey
-      ctx.fillStyle = "#333333";
-      for (let i = 0; i < 3; i++) {
-        ctx.fillRect(cx + 6 + i * 10, y(m) - 4, 6, 6);
-      }
+      const x = Math.round(m.x - cameraRef.current), y = m.y;
+      if (x < -50 || x > CANVAS_W + 50) return;
+      const variant = Math.abs(Math.round(m.vx * 10)) % 3;
+      const colors = [["#34243e","#9863ad","#d6a3e3"],["#24463f","#4b9e79","#a8e5a1"],["#613c35","#ce7855","#ffc38b"]][variant];
+      const bob = Math.floor(frameRef.current / 8) % 2;
+      ctx.fillStyle = colors[0];
+      ctx.fillRect(x+5,y+7+bob,25,25-bob);
+      ctx.fillRect(x+1,y+14+bob,33,15);
+      ctx.fillRect(x+5,y+29,9,6-bob);
+      ctx.fillRect(x+22,y+29,9,5+bob);
+      ctx.fillStyle = colors[1];
+      ctx.fillRect(x+5,y+12+bob,25,16);
+      ctx.fillRect(x+9,y+5+bob,17,9);
+      ctx.fillStyle = colors[2];
+      ctx.fillRect(x+9,y+9+bob,12,4);
+      ctx.fillStyle = "#fff3d9";
+      ctx.fillRect(x+8,y+16,7,8); ctx.fillRect(x+21,y+16,7,8);
+      ctx.fillStyle = colors[0];
+      const look = m.vx > 0 ? 3 : 0;
+      ctx.fillRect(x+9+look,y+19,3,4); ctx.fillRect(x+22+look,y+19,3,4);
+      ctx.fillRect(x+15,y+27,6,2);
     };
-    const y = (m: Monster) => m.y;
 
     const drawCoin = (c: Coin) => {
       if (c.collected) return;
-      const cx = c.x - cameraRef.current;
-      if (cx < -20 || cx > CANVAS_W + 20) return;
-      const bob = Math.sin(frameRef.current * 0.08 + c.x) * 3;
-      ctx.fillStyle = "#f1c40f";
-      ctx.beginPath();
-      ctx.arc(cx, c.y + bob, 10, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#f39c12";
-      ctx.beginPath();
-      ctx.arc(cx, c.y + bob, 6, 0, Math.PI * 2);
-      ctx.fill();
+      const x = Math.round(c.x - cameraRef.current);
+      if (x < -20 || x > CANVAS_W + 20) return;
+      const y = Math.round(c.y + Math.sin(frameRef.current * .08 + c.x) * 3);
+      ctx.fillStyle = "#75432f";
+      ctx.fillRect(x-7,y-11,14,22); ctx.fillRect(x-11,y-7,22,14);
+      ctx.fillStyle = "#d9904d";
+      ctx.fillRect(x-7,y-9,14,18); ctx.fillRect(x-9,y-6,18,12);
+      ctx.fillStyle = "#ffd28b"; ctx.fillRect(x-5,y-8,9,3);
+      ctx.fillStyle = "#63392e";
+      for (const [dx,dy] of [[-5,-4],[3,-5],[0,1],[-5,5],[5,5]]) ctx.fillRect(x+dx,y+dy,3,3);
     };
 
     const drawBackground = () => {
-      // 1. Rich Sky Gradient
-      const grad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
-      grad.addColorStop(0, "#4A90E2"); // Deep sky blue
-      grad.addColorStop(0.5, "#90CAF9"); // Soft blue
-      grad.addColorStop(1, "#E3F2FD"); // Very light horizon
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, CANVAS_W, GROUND_Y);
-
-      // 2. Sun with Glow
-      ctx.fillStyle = "rgba(255, 235, 150, 0.2)";
-      ctx.beginPath();
-      ctx.arc(CANVAS_W - 200, 150, 90, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "rgba(255, 235, 150, 0.4)";
-      ctx.beginPath();
-      ctx.arc(CANVAS_W - 200, 150, 60, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "rgba(255, 245, 180, 0.9)";
-      ctx.beginPath();
-      ctx.arc(CANVAS_W - 200, 150, 40, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 3. Clouds (Slowest Parallax)
-      ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
-      for (let i = 0; i < 12; i++) {
-        const cx = (i * 300 + 50) - cameraRef.current * 0.05;
-        const wrapped = ((cx % (CANVAS_W + 400)) + CANVAS_W + 400) % (CANVAS_W + 400) - 200;
-        const cy = 60 + (i % 4) * 35;
-        ctx.beginPath();
-        ctx.arc(wrapped, cy, 35, 0, Math.PI * 2);
-        ctx.arc(wrapped + 30, cy - 10, 30, 0, Math.PI * 2);
-        ctx.arc(wrapped + 60, cy, 35, 0, Math.PI * 2);
-        ctx.fill();
+      const cam = cameraRef.current, frame = frameRef.current;
+      const zone = Math.min(2, Math.floor(playerRef.current.x / 2000));
+      const palettes = [
+        ["#78b9d9","#fff0cf","#9bb8c5","#76a5a2","#548c78","#356d55"],
+        ["#8fa8d2","#f5d7c5","#a6a0c5","#768ca9","#567e83","#385e68"],
+        ["#b18fbd","#ffd0a1","#b79ab5","#927f9e","#786d83","#55566e"]
+      ];
+      const [sky,horizon,far,mid,near,trees] = palettes[zone];
+      const g = ctx.createLinearGradient(0,0,0,GROUND_Y);
+      g.addColorStop(0,sky); g.addColorStop(1,horizon);
+      ctx.fillStyle=g; ctx.fillRect(0,0,CANVAS_W,CANVAS_H);
+      ctx.fillStyle="#fff0c0"; ctx.beginPath(); ctx.arc(CANVAS_W*.77,GROUND_Y*.23,36,0,Math.PI*2); ctx.fill();
+      const wrap=(x:number,w:number)=>((x%w)+w)%w;
+      for(let i=0;i<Math.ceil(CANVAS_W/180)+2;i++){
+        const x=Math.round(wrap(i*180-cam*.07+frame*.12,CANVAS_W+360)-180);
+        const y=35+(i%3)*35;
+        ctx.fillStyle="#e8e0dc"; ctx.fillRect(x,y+12,100,14);
+        ctx.fillStyle="#fff5e7"; ctx.fillRect(x+12,y+4,72,16); ctx.fillRect(x+30,y-6,38,18);
       }
-
-      // 4. Distant Birds (Larger and more visible flock)
-      ctx.fillStyle = "#111111"; // darker birds
-      for (let i = 0; i < 12; i++) {
-        const bx = (i * 180 + (frameRef.current * 0.8)) - cameraRef.current * 0.1;
-        const wrappedBx = ((bx % (CANVAS_W + 300)) + CANVAS_W + 300) % (CANVAS_W + 300) - 150;
-        const by = 80 + (i % 5) * 25 + Math.sin(frameRef.current * 0.03 + i) * 20;
-        
-        // Wing flapping animation
-        const flap = Math.sin(frameRef.current * 0.15 + i) > 0 ? -4 : 4;
-        
-        // Larger bird shape
-        ctx.fillRect(wrappedBx, by, 4, 3); // bird body
-        ctx.fillRect(wrappedBx - 4, by + flap, 4, 3); // left inner wing
-        ctx.fillRect(wrappedBx + 4, by + flap, 4, 3); // right inner wing
-        ctx.fillRect(wrappedBx - 8, by + flap * 1.5, 4, 3); // left outer wing
-        ctx.fillRect(wrappedBx + 8, by + flap * 1.5, 4, 3); // right outer wing
-      }
-
-      // 5. Distant Mountains (Slow Parallax)
-      ctx.fillStyle = "#7FB3D5"; // Light misty blue mountains
-      for (let i = 0; i < 8; i++) {
-        const mx = i * 300 - cameraRef.current * 0.15;
-        const wrapped = ((mx % (CANVAS_W + 600)) + CANVAS_W + 600) % (CANVAS_W + 600) - 300;
-        ctx.beginPath();
-        ctx.moveTo(wrapped, GROUND_Y);
-        ctx.lineTo(wrapped + 150, GROUND_Y - 250 - (i % 2) * 50);
-        ctx.lineTo(wrapped + 300, GROUND_Y);
-        ctx.fill();
-      }
-
-      // 6. Midground Silhouetted Forest/Hills (Medium Parallax)
-      ctx.fillStyle = "#5499C7"; // darker blueish green
-      for (let i = 0; i < 10; i++) {
-        const mx = i * 250 - cameraRef.current * 0.3;
-        const wrapped = ((mx % (CANVAS_W + 500)) + CANVAS_W + 500) % (CANVAS_W + 500) - 250;
-        ctx.beginPath();
-        ctx.moveTo(wrapped, GROUND_Y);
-        ctx.quadraticCurveTo(wrapped + 125, GROUND_Y - 180 + (i % 3) * 20, wrapped + 250, GROUND_Y);
-        ctx.fill();
-      }
-
-      // 7. Foreground Near Hills & Pine Trees (Fast Parallax)
-      for (let i = 0; i < 12; i++) {
-        const hx = i * 200 - cameraRef.current * 0.5;
-        const wrapped = ((hx % (CANVAS_W + 400)) + CANVAS_W + 400) % (CANVAS_W + 400) - 200;
-        
-        // Pine trees in the back of near hills
-        if (i % 2 === 0 || i % 3 === 0) {
-          ctx.fillStyle = "#1E8449"; // Dark forest green
-          ctx.beginPath();
-          ctx.moveTo(wrapped + 100, GROUND_Y - 110 + (i % 4) * 15);
-          ctx.lineTo(wrapped + 60, GROUND_Y);
-          ctx.lineTo(wrapped + 140, GROUND_Y);
-          ctx.fill();
-        }
-
-        // Hill base
-        ctx.fillStyle = "#27AE60"; // brighter green
-        ctx.beginPath();
-        ctx.arc(wrapped + 100, GROUND_Y + 20, 100 - (i % 3) * 10, 0, Math.PI, true);
-        ctx.fill();
-        
-        // Hill highlight (gives it volume)
-        ctx.fillStyle = "#2ECC71";
-        ctx.beginPath();
-        ctx.arc(wrapped + 90, GROUND_Y + 30, 80 - (i % 3) * 10, 0, Math.PI, true);
-        ctx.fill();
-      }
-
-      // 8. Ground details
-      ctx.fillStyle = "#5D4037"; // base dirt
-      ctx.fillRect(0, GROUND_Y, CANVAS_W, 100);
-      
-      // Dirt speckles for texture
-      ctx.fillStyle = "#4E342E"; 
-      for (let i = 0; i < CANVAS_W; i += 20) {
-        const offset = Math.abs(Math.sin((i - cameraRef.current) * 0.1)) * 40;
-        // Don't draw dirt over the entire 100px uniformly, keep it natural
-        ctx.fillRect(- (cameraRef.current % 20) + i, GROUND_Y + 25 + (i % 60) + offset, 8, 4);
-      }
-
-      // Worms and Skeletons hidden in the dirt
-      const startX = Math.floor(cameraRef.current);
-      const endX = startX + CANVAS_W;
-      
-      for (let x = startX - (startX % 150); x < endX + 150; x += 150) {
-        const screenX = x - cameraRef.current;
-        // Pseudo-random deterministic value based on world x-coordinate
-        const seed = Math.abs(Math.sin(x * 123.456));
-        
-        if (seed < 0.25) {
-          // Draw Skull (Large)
-          const depth = 35 + Math.floor((seed * 1000) % 40); // 35 to 75
-          ctx.fillStyle = "#D7CCC8"; // Bone color
-          ctx.fillRect(screenX, GROUND_Y + depth, 20, 16); // Skull top
-          ctx.fillRect(screenX + 4, GROUND_Y + depth + 16, 12, 4); // Skull jaw
-          ctx.fillStyle = "#4E342E"; // Dirt color (eye sockets)
-          ctx.fillRect(screenX + 4, GROUND_Y + depth + 4, 4, 4); // Left eye
-          ctx.fillRect(screenX + 12, GROUND_Y + depth + 4, 4, 4); // Right eye
-        } else if (seed < 0.5) {
-          // Draw Bone (Large)
-          const depth = 40 + Math.floor((seed * 2000) % 40);
-          ctx.fillStyle = "#EFEBE9";
-          ctx.fillRect(screenX, GROUND_Y + depth, 28, 6); // Bone shaft
-          ctx.fillRect(screenX - 4, GROUND_Y + depth - 4, 8, 14); // Left joint
-          ctx.fillRect(screenX + 24, GROUND_Y + depth - 4, 8, 14); // Right joint
-        } else if (seed < 0.8) {
-          // Draw Worm (Large, with bigger wiggle)
-          const depth = 25 + Math.floor((seed * 3000) % 50);
-          const wiggle = Math.sin(frameRef.current * 0.1 + x) * 4;
-          ctx.fillStyle = "#E57373"; // Pinkish worm
-          ctx.fillRect(screenX, GROUND_Y + depth + wiggle, 8, 8); // Head
-          ctx.fillRect(screenX - 8, GROUND_Y + depth + wiggle + 4, 12, 6); // Body
-          ctx.fillRect(screenX - 16, GROUND_Y + depth + wiggle + 8, 12, 6); // Body 2
-          ctx.fillRect(screenX - 20, GROUND_Y + depth + wiggle + 12, 8, 4); // Tail
+      for(const [speed,color,step,height] of [[.16,far,220,220],[.32,mid,150,145],[.52,near,110,80]] as const){
+        const start=Math.floor(cam*speed/step);
+        ctx.fillStyle=color;
+        for(let i=start-1;i<start+CANVAS_W/step+2;i++){
+          const x=Math.round(i*step-cam*speed), h=height+Math.sin(i*12.7)*height*.25;
+          for(let k=0;k<step;k+=5){
+            const rise=Math.round(Math.sin(Math.PI*k/step)*h/5)*5;
+            ctx.fillRect(x+k,GROUND_Y-rise,5,rise);
+          }
         }
       }
-
-      // 9. Grass Top edge with 3D blades
-      ctx.fillStyle = "#2ECC71"; // bright grass
-      ctx.fillRect(0, GROUND_Y, CANVAS_W, 14);
-      
-      // Pixelated grass blades sticking out of the ground
-      ctx.fillStyle = "#27AE60";
-      for (let i = 0; i < CANVAS_W; i += 8) {
-        // Use camera modulo so grass pans smoothly
-        const bladeX = - (cameraRef.current % 8) + i;
-        const bladeHeight = 4 + (i % 5) * 2;
-        ctx.fillRect(bladeX, GROUND_Y - bladeHeight, 2, bladeHeight + 5);
+      const start=Math.floor(cam*.65/85);
+      for(let i=start-1;i<start+CANVAS_W/85+2;i++){
+        const x=Math.round(i*85-cam*.65), h=45+Math.abs(Math.sin(i*9))*65;
+        ctx.fillStyle=trees; ctx.fillRect(x-3,GROUND_Y-h,6,h);
+        for(let k=0;k<3;k++){
+          const w=16+k*12, y=GROUND_Y-h+k*17;
+          ctx.fillRect(x-w/2,y,w,17);
+        }
       }
+      ctx.fillStyle="#805443";ctx.fillRect(0,GROUND_Y,CANVAS_W,100);
+      for(let i=Math.floor(cam/24);i<(cam+CANVAS_W)/24+1;i++){
+        const x=Math.round(i*24-cam);
+        ctx.fillStyle=i%2?"#a16c50":"#69463d";
+        ctx.fillRect(x,GROUND_Y+24+Math.abs(Math.sin(i*19))*58,8,4);
+        ctx.fillStyle="#39734d";ctx.fillRect(x,GROUND_Y-5,3,8);
+        if(i%7===0){ctx.fillStyle="#fff1ae";ctx.fillRect(x-3,GROUND_Y-12,9,5);ctx.fillStyle="#eaa66b";ctx.fillRect(x,GROUND_Y-11,3,3);}
+      }
+      ctx.fillStyle="#477c50";ctx.fillRect(0,GROUND_Y,CANVAS_W,13);
+      ctx.fillStyle="#a4ce77";ctx.fillRect(0,GROUND_Y,CANVAS_W,4);
     };
 
     const drawPlatform = (p: Platform) => {
@@ -464,7 +355,7 @@ export default function PragnaGame() {
       // "GOAL" text
       ctx.fillStyle = "#f1c40f";
       ctx.font = "8px 'Press Start 2P'";
-      ctx.fillText("GOAL", fx - 4, GROUND_Y - 170);
+      ctx.fillText(coinsRef.current.filter(c => c.collected).length >= REQUIRED_COOKIES ? "GOAL" : "NEED 8 COOKIES", fx - 40, GROUND_Y - 170);
     };
 
     const drawHUD = () => {
@@ -474,10 +365,13 @@ export default function PragnaGame() {
       ctx.font = "12px 'Press Start 2P'";
       ctx.fillText(`★ ${scoreRef.current}`, 20, 36);
       ctx.fillStyle = "#e74c3c";
-      ctx.fillText(`PRAGNA`, 100, 36);
+      ctx.fillText(`🍪 ${coinsRef.current.filter(c => c.collected).length}/${REQUIRED_COOKIES}`, 100, 36);
     };
 
-    const loop = () => {
+    const loop = (now: number) => {
+      animId = requestAnimationFrame(loop);
+      if (lastTick && now - lastTick < 1000 / 60 - 1) return;
+      lastTick = now - (lastTick ? Math.min(1000 / 60, (now - lastTick) % (1000 / 60)) : 0);
       frameRef.current++;
       const p = playerRef.current;
       const keys = keysRef.current;
@@ -527,7 +421,7 @@ export default function PragnaGame() {
         p.y += p.vy;
 
         // Clamp left
-        if (p.x < 0) p.x = 0;
+        p.x = Math.max(0, Math.min(LEVEL_WIDTH - p.w, p.x));
 
         // Platform collision
         for (const plat of PLATFORMS) {
@@ -632,7 +526,7 @@ export default function PragnaGame() {
         }
 
         // Reach flag
-        if (p.x + p.w > FLAG_X) {
+        if (gameStateRef.current === "playing" && p.x + p.w > FLAG_X && coinsRef.current.filter(c => c.collected).length >= REQUIRED_COOKIES) {
           if (winAudioRef.current) {
             winAudioRef.current.currentTime = 0;
             winAudioRef.current.play().catch(e => console.log("Audio play error:", e));
@@ -661,7 +555,6 @@ export default function PragnaGame() {
         p.facingRight !== false, !!p.lastShot && frameRef.current - p.lastShot < 7);
       drawHUD();
 
-      animId = requestAnimationFrame(loop);
     };
 
     animId = requestAnimationFrame(loop);
@@ -690,7 +583,7 @@ export default function PragnaGame() {
             Happy Birthday Pragna! 🎂
           </p>
           <p className="pixel-text text-muted-foreground text-[8px] md:text-[10px] mb-8 max-w-md text-center leading-relaxed px-4 w-full mx-auto">
-            Run, jump & stomp monsters to reach the magical reward!
+            Collect at least 8 cookies, defeat monsters and reach the magical reward!
           </p>
           <button
             onClick={startGame}
@@ -841,37 +734,41 @@ export default function PragnaGame() {
         ref={canvasRef}
         width={CANVAS_W}
         height={CANVAS_H}
-        className="border-2 border-border rounded-lg max-w-full"
+        className="border-2 border-border rounded-lg max-w-full max-h-[80dvh] object-contain"
         style={{ imageRendering: "pixelated" }}
       />
 
       {/* Mobile controls */}
-      <div className="md:hidden flex gap-4 mt-4">
+      <div className="md:hidden flex flex-wrap justify-center gap-2 mt-4 touch-none">
         <button
-          className="pixel-text bg-muted text-foreground px-6 py-4 rounded-lg text-lg active:bg-accent"
+          className="pixel-text bg-muted text-foreground px-3 py-4 rounded-lg text-xs active:bg-accent"
           onTouchStart={() => handleTouch("ArrowLeft", true)}
           onTouchEnd={() => handleTouch("ArrowLeft", false)}
+          onTouchCancel={() => handleTouch("ArrowLeft", false)}
         >
           ◀
         </button>
         <button
-          className="pixel-text bg-primary text-primary-foreground px-6 py-4 rounded-lg text-lg active:scale-95"
+          className="pixel-text bg-primary text-primary-foreground px-3 py-4 rounded-lg text-xs active:scale-95"
           onTouchStart={() => handleTouch(" ", true)}
           onTouchEnd={() => handleTouch(" ", false)}
+          onTouchCancel={() => handleTouch(" ", false)}
         >
           JUMP
         </button>
         <button
-          className="pixel-text bg-muted text-foreground px-6 py-4 rounded-lg text-lg active:bg-accent"
+          className="pixel-text bg-muted text-foreground px-3 py-4 rounded-lg text-xs active:bg-accent"
           onTouchStart={() => handleTouch("ArrowRight", true)}
           onTouchEnd={() => handleTouch("ArrowRight", false)}
+          onTouchCancel={() => handleTouch("ArrowRight", false)}
         >
           ▶
         </button>
         <button
-          className="pixel-text bg-destructive text-destructive-foreground px-6 py-4 rounded-lg text-lg active:scale-95"
+          className="pixel-text bg-destructive text-destructive-foreground px-3 py-4 rounded-lg text-xs active:scale-95"
           onTouchStart={() => handleTouch("x", true)}
           onTouchEnd={() => handleTouch("x", false)}
+          onTouchCancel={() => handleTouch("x", false)}
         >
           SHOOT
         </button>
