@@ -48,7 +48,7 @@ interface Platform {
 
 const GRAVITY = 0.6;
 const JUMP_FORCE = -16;
-const MOVE_SPEED = 4;
+const MOVE_SPEED = 5.2;
 const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
 const CANVAS_W = isMobile ? window.innerWidth : 1066;
 const CANVAS_H = isMobile ? window.innerHeight - 120 : 600;
@@ -192,12 +192,12 @@ export default function PragnaGame() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      keysRef.current.add(e.key);
+      keysRef.current.add(e.key.length === 1 ? e.key.toLowerCase() : e.key);
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) {
         e.preventDefault();
       }
     };
-    const onKeyUp = (e: KeyboardEvent) => keysRef.current.delete(e.key);
+    const onKeyUp = (e: KeyboardEvent) => keysRef.current.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key);
     const clearKeys = () => keysRef.current.clear();
     window.addEventListener("blur", clearKeys);
     window.addEventListener("keydown", onKeyDown);
@@ -215,6 +215,8 @@ export default function PragnaGame() {
     const ctx = canvas.getContext("2d")!;
     let animId: number;
     let lastTick = 0;
+    let accumulator = 0;
+    const stepMs = 1000 / 60;
 
     const collides = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
       a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -370,10 +372,12 @@ export default function PragnaGame() {
 
     const loop = (now: number) => {
       animId = requestAnimationFrame(loop);
-      if (lastTick && now - lastTick < 1000 / 60 - 1) return;
-      lastTick = now - (lastTick ? Math.min(1000 / 60, (now - lastTick) % (1000 / 60)) : 0);
-      frameRef.current++;
+      accumulator += lastTick ? Math.min(now - lastTick, 83) : stepMs;
+      lastTick = now;
       const p = playerRef.current;
+      while (accumulator >= stepMs) {
+      accumulator -= stepMs;
+      frameRef.current++;
       const keys = keysRef.current;
 
       if (gameStateRef.current === "playing") {
@@ -389,7 +393,7 @@ export default function PragnaGame() {
         }
 
         if (keys.has("Shift") || keys.has("x")) {
-          if (frameRef.current - (p.lastShot || 0) > 15) {
+          if (!p.lastShot || frameRef.current - p.lastShot >= 10) {
             projectilesRef.current.push({
               x: p.facingRight ? p.x + p.w : p.x - 10,
               y: p.y + 20,
@@ -538,11 +542,12 @@ export default function PragnaGame() {
 
         // Camera
         const targetCam = p.x - CANVAS_W / 3;
-        cameraRef.current += (targetCam - cameraRef.current) * 0.1;
+        cameraRef.current += (targetCam - cameraRef.current) * 0.22;
         if (cameraRef.current < 0) cameraRef.current = 0;
         if (cameraRef.current > LEVEL_WIDTH - CANVAS_W) cameraRef.current = LEVEL_WIDTH - CANVAS_W;
       }
 
+      }
       // Draw
       ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
       drawBackground();
@@ -742,33 +747,33 @@ export default function PragnaGame() {
       <div className="md:hidden flex flex-wrap justify-center gap-2 mt-4 touch-none">
         <button
           className="pixel-text bg-muted text-foreground px-3 py-4 rounded-lg text-xs active:bg-accent"
-          onTouchStart={() => handleTouch("ArrowLeft", true)}
-          onTouchEnd={() => handleTouch("ArrowLeft", false)}
-          onTouchCancel={() => handleTouch("ArrowLeft", false)}
+          onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); handleTouch("ArrowLeft", true); }}
+          onPointerUp={() => handleTouch("ArrowLeft", false)}
+          onPointerCancel={() => handleTouch("ArrowLeft", false)}
         >
           ◀
         </button>
         <button
           className="pixel-text bg-primary text-primary-foreground px-3 py-4 rounded-lg text-xs active:scale-95"
-          onTouchStart={() => handleTouch(" ", true)}
-          onTouchEnd={() => handleTouch(" ", false)}
-          onTouchCancel={() => handleTouch(" ", false)}
+          onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); handleTouch(" ", true); }}
+          onPointerUp={() => handleTouch(" ", false)}
+          onPointerCancel={() => handleTouch(" ", false)}
         >
           JUMP
         </button>
         <button
           className="pixel-text bg-muted text-foreground px-3 py-4 rounded-lg text-xs active:bg-accent"
-          onTouchStart={() => handleTouch("ArrowRight", true)}
-          onTouchEnd={() => handleTouch("ArrowRight", false)}
-          onTouchCancel={() => handleTouch("ArrowRight", false)}
+          onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); handleTouch("ArrowRight", true); }}
+          onPointerUp={() => handleTouch("ArrowRight", false)}
+          onPointerCancel={() => handleTouch("ArrowRight", false)}
         >
           ▶
         </button>
         <button
           className="pixel-text bg-destructive text-destructive-foreground px-3 py-4 rounded-lg text-xs active:scale-95"
-          onTouchStart={() => handleTouch("x", true)}
-          onTouchEnd={() => handleTouch("x", false)}
-          onTouchCancel={() => handleTouch("x", false)}
+          onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); handleTouch("x", true); }}
+          onPointerUp={() => handleTouch("x", false)}
+          onPointerCancel={() => handleTouch("x", false)}
         >
           SHOOT
         </button>
