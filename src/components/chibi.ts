@@ -1,21 +1,149 @@
-// Smooth vector chibi, drawn at 64 x 80 logical pixels, feet anchored to original hitbox.
-export function drawChibi(ctx:CanvasRenderingContext2D,x:number,y:number,frame:number,vx:number,vy:number,right:boolean,shooting:boolean) {
- const jump=Math.abs(vy)>.01, run=!!vx&&!jump, t=frame/5, stride=run?Math.sin(t)*8:jump?5:0, bob=run?Math.abs(Math.sin(t))*2:Math.sin(frame/24)*.7;
- ctx.save();ctx.translate(x+18,y+48);ctx.scale(right?1:-1,1);ctx.translate(-32,-80-bob);
- const path=(d:string,fill:string,stroke='#30212b',width=1.5)=>{const p=new Path2D(d);ctx.fillStyle=fill;ctx.fill(p);if(width){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.lineJoin='round';ctx.stroke(p)}};
- const oval=(a:number,b:number,rx:number,ry:number,color:string)=>{ctx.beginPath();ctx.ellipse(a,b,rx,ry,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()};
- const hair=ctx.createLinearGradient(5,0,55,55);hair.addColorStop(0,'#795044');hair.addColorStop(.5,'#39252d');hair.addColorStop(1,'#211923');
- const wave=Math.sin(frame/(run?5:20))*2;
- const back=new Path2D(`M32 3 C10 -1 3 15 7 30 Q2 42 ${5+wave} 55 Q13 52 17 58 Q24 53 31 49 Q45 61 55 49 Q49 40 56 27 C61 9 46 1 32 3Z`);ctx.fillStyle=hair;ctx.fill(back);ctx.strokeStyle='#30212b';ctx.lineWidth=1.6;ctx.stroke(back);
- for(const side of [-1,1]){ctx.save();ctx.translate(side===-1?24:40,57);ctx.rotate(side*stride*.035);path('M-7 0 L7 0 L8 16 Q3 20 -7 17Z','#77794d');path('M-7 5 L0 5 L0 12 L-7 12Z','#62643e','#45472e',.8);path('M-7 16 L6 16 Q13 18 12 22 L-9 22 Q-11 19 -7 16Z','#272631');path('M-9 20 L12 20 L12 23 L-9 23Z','#f4eee0','#30212b',.8);ctx.restore()}
- path('M22 48 L42 48 L45 61 Q32 65 19 61Z','#85865a');
- for(const side of [-1,1]){ctx.save();ctx.translate(side===-1?19:45,43);ctx.rotate(shooting&&side===1?-1.4:side*stride*.035);path('M-4 0 Q-7 5 -4 15 Q0 19 4 14 L4 2Z','#efaa83');path('M-5 -1 L5 -1 L5 7 L-6 7Z','#292733');ctx.restore()}
- path('M22 37 Q32 34 42 37 L46 53 Q33 58 18 53Z','#292733');path('M27 44 Q29 41 32 44 Q35 41 37 44 Q37 47 32 50 Q27 47 27 44Z','#fff5e7','',0);
- path('M15 16 Q32 4 49 17 L49 29 Q47 40 33 42 Q17 41 14 29Z','#f5b58e');
- oval(15,28,3,4,'#e9a17e');oval(48,28,3,4,'#e9a17e');oval(15,32,1.4,1.7,'#e9c16c');
- const fringe=new Path2D('M10 29 C3 14 14 2 29 2 C47 -1 58 10 54 27 Q47 19 43 12 Q34 22 22 21 Q17 26 10 29Z');ctx.fillStyle=hair;ctx.fill(fringe);ctx.strokeStyle='#30212b';ctx.stroke(fringe);
- path('M12 19 Q18 5 34 6 Q23 9 17 19Z','#a16b53','',0);path('M37 5 Q49 8 51 18 Q46 11 40 10Z','#865744','',0);
- for(const a of [25,42]){if(frame%210<7){path(`M${a-4} 28 Q${a} 25 ${a+4} 28 L${a+4} 29 Q${a} 27 ${a-4} 29Z`,'#34242b','',0)}else{oval(a,28,5.2,6.4,'#38252c');oval(a+.4,29,3.7,4.5,'#85503a');oval(a-1.3,25.7,1.8,2.1,'#fff9ed');oval(a+2,30.5,.9,1,'#fff9ed')}}
- oval(19,34,3.3,1.6,'#ee8e87');oval(46,34,3.3,1.6,'#ee8e87');path('M29 35 Q33 39 37 35 Q33 37 29 35Z','#994c4c','',0);
- ctx.restore();
+// 36 x 48 base sprite, rendered at 54 x 72 with feet anchored to the collision box. Pixel runs are compiled once, outside the animation loop.
+const palette: Record<string,string> = {
+  k:'#211622',d:'#37202d',b:'#55313b',h:'#784448',l:'#ae6b5c',
+  s:'#ffbc7e',t:'#dc794f',p:'#ff8279',w:'#fff8df',e:'#8e4221',a:'#fca737',
+  n:'#13121c',g:'#2a2833',v:'#46404b',o:'#49482b',m:'#79773e',y:'#aaa459',
+};
+function layer(rows:string[]) {
+  const runs: [string,number,number,number][] = [];
+  rows.forEach((row,y)=>{
+    for(let x=0;x<row.length;){
+      const c=row[x];
+      let end=x+1;
+      while(row[end]===c) end++;
+      if(c!=='.') runs.push([palette[c],x,y,end-x]);
+      x=end;
+    }
+  });
+  return (ctx:CanvasRenderingContext2D,x:number,y:number)=>{
+    for(const [color,left,top,width] of runs){
+      ctx.fillStyle=color;
+      ctx.fillRect(x+left,y+top,width,1);
+    }
+  };
+}
+
+const head=layer([
+'...........kkkkkkkkkkkk',
+'........kkkbbbbbbbhhhhhkkk',
+'......kkbbhhhhhhhhhhbbbhhbkk',
+'.....kdbbhhbbbhhhbbbhhhhhbbbk',
+'....kdbbhbbbbhbbbhhbbbblhhbbbk',
+'...kdbhhlhbbhbbbhhbbbblhhbbbbdk',
+'..kdbhlhhbbhbbbhhbbbhhhbbbbbbdk',
+'..kdbbhbbbhbbbhhbbbbhbbdbbbhbddk',
+'.kdbbbbbbhbbbhhbbbbbbddbbdbbhbdk',
+'.kdbbbbdhbbbhbbdbbbdddbbddbbhbdk',
+'kdbbbddbbbbbbddbbddktdbdkkdbbbdk',
+'kdbbddbbbdbddbbddkttkdktsstkbddk',
+'kdbddbbbdkddbbdkttsskktssssskddk',
+'kdddbbbdkddbdktsssssssssssssskk',
+'kdddbbdkdddktskkkssssssskkksstk',
+'.kddbbdkddktssssssssssssssssssk',
+'.kdddbdkddtsssssssssssssssssssk',
+'.kdbddkddtssssssssssssssssssssk',
+'kdbbdktkksssssssssssssssssssssk',
+'kdbdktsstkssssssssssssssssssssk',
+'kdddkttsskssssssssssssssssssssk',
+'kddbdktttkssssssssssssssssssssk',
+'.kdbbdkkktssppppssssssssssppppk',
+'.kddbbddktsssppssssssssssssppk',
+'..kdddbddkssssssssskssskssssk',
+'..kdddbbddkttssssssskkkssstk',
+'...kdddddddktttsssssssssttk',
+'....kdddddddkkkttttttttkkk',
+'......kkkkkkkkkkkkkkkkk'
+]);
+const eye=layer(['kkkkkk','kwwkkk','kwwkkk','kkkeek','keeewk','kaaaak','.kkkk.']);
+const closed=layer(['.kkkk.','kk..kk']);
+const hair=layer([
+'.....kdbbddddddddddddddk',
+'....kdbbdddddddddddddddk',
+'...kdbbdddddddddddddddddk',
+'..kdbbddddddddddddddddddk',
+'.kdbbddddddddddddddddddddk',
+'kdbbdddddbdddddddddddddddk',
+'kdbddkddbbdddddddddddddddk',
+'kddkkddbbdddddddddddddddk',
+'kk.kddbbdddddddddddddddk',
+'..kddbbdddkkddddddddddk',
+'..kdbdddk...kkkkkkkkkk',
+'..kddkkk',
+'...kk'
+]);
+const shirt=layer([
+'....kkkttttkkk',
+'..kkgggkkkkgggkk',
+'.kvgvggggggggggvk',
+'kggggggggggggggggk',
+'kggnggggggggggnggk',
+'knnnggggggggggnnnk',
+'ktsknvggggggggkstk',
+'.ktsknnggggggkstk',
+'..ktknnnnnnnnktk',
+'...kkkkkkkkkkkk'
+]);
+const pants=layer(['.kmmmyymmmymmmk','.kommmmooommmmk','kymmmmoooommmmyk','kmmmmmokkommmmmk']);
+const leg=layer(['kymmmmk','koooomk','kmyymok','kmmmook','kommmok','.koook.']);
+const shoe=layer(['.knnggkk.','knnwwggwk','knnnnwwwk','kwwwwwwwk','.kkkkkkk.']);
+// Small white chest print, kept on the integer pixel grid.
+
+export function drawChibi(ctx:CanvasRenderingContext2D,x:number,y:number,
+  frame:number,vx:number,vy:number,right:boolean,shooting:boolean) {
+  const jump=Math.abs(vy)>0.01;
+  const run=vx!==0 && !jump;
+  const phase=Math.floor(frame/6)%4;
+  const stride=jump ? 3 : run ? [0,3,0,-3][phase] : 0;
+  const bob=run ? phase%2 : jump ? 0 : Math.floor(frame/42)%2;
+  const swing=jump ? -2 : run ? Math.round(Math.sin(frame/5)*2)-2 : Math.round(Math.sin(frame/24));
+  ctx.save();
+  ctx.translate(Math.round(x)+18,Math.round(y)+48);
+  ctx.scale(right?1.5:-1.5,1.5);
+  ctx.translate(-18,-48);
+  hair(ctx,2+swing,21+bob+(jump?-2:0));
+  // Longer, layered locks behind the shoulders.
+  const wave = Math.round(Math.sin(frame/(run?5:22))*2);
+  for(let i=0;i<13;i++){
+    const hx=2+swing+Math.round(Math.sin(i*.42+wave*.3)*2);
+    const hy=27+i+bob;
+    ctx.fillStyle=palette.k; ctx.fillRect(hx,hy,9-Math.floor(i/4),1);
+    ctx.fillStyle=palette.b; ctx.fillRect(hx+1,hy,5-Math.floor(i/5),1);
+    ctx.fillStyle=palette.h; ctx.fillRect(hx+2,hy,1,1);
+  }
+  for(const side of [-1,1]){
+    const dx=side*stride;
+    const lift=jump ? (side===1?4:2) : dx<0 ? 2 : 0;
+    const left=side===1?19:10;
+    leg(ctx,left+Math.trunc(dx/2),38-lift);
+    shoe(ctx,left-1+dx,43-lift);
+  }
+  pants(ctx,10,35);
+  shirt(ctx,9,27+bob);
+  // Cargo pockets and seam highlights.
+  for(const side of [-1,1]){
+    const left=side===1?19:10, dx=side*stride;
+    const lift=jump?(side===1?4:2):dx<0?2:0;
+    ctx.fillStyle=palette.o;ctx.fillRect(left+Math.trunc(dx/2)+1,39-lift,5,3);
+    ctx.fillStyle=palette.y;ctx.fillRect(left+Math.trunc(dx/2)+1,39-lift,5,1);
+  }
+  ctx.fillStyle=palette.w;
+  ctx.fillRect(15,30+bob,2,2);ctx.fillRect(19,30+bob,2,2);
+  ctx.fillRect(15,32+bob,6,1);ctx.fillRect(16,33+bob,4,1);ctx.fillRect(17,34+bob,2,1);
+  if(shooting){
+    ctx.fillStyle=palette.k;
+    ctx.fillRect(24,30+bob,9,5);
+    ctx.fillStyle=palette.s;
+    ctx.fillRect(26,31+bob,6,3);
+    ctx.fillStyle=palette.t;
+    ctx.fillRect(26,33+bob,5,1);
+    ctx.fillStyle=palette.v;
+    ctx.fillRect(24,31+bob,2,3);
+  }
+  const top=shooting ? 0 : bob;
+  head(ctx,2,top);
+  const blink=frame%210<7 && !jump;
+  const eyes=blink?closed:eye;
+  eyes(ctx,15,top+(blink?19:15));
+  eyes(ctx,26,top+(blink?19:15));
+  ctx.restore();
 }
