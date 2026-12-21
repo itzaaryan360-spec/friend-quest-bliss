@@ -607,21 +607,25 @@ export default function PragnaGame() {
       )}
 
       {gameState === "won" && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center bg-black overflow-y-auto md:justify-end md:pb-10" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}>
+        <div className="fixed inset-0 z-50 overflow-y-auto" style={{ background: "#181b13", paddingTop: "max(8px, env(safe-area-inset-top))", paddingBottom: "max(8px, env(safe-area-inset-bottom))", paddingLeft: "max(12px, env(safe-area-inset-left))", paddingRight: "max(12px, env(safe-area-inset-right))" }}>
+          <div className="mx-auto grid min-h-full w-full max-w-6xl gap-3 items-center" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))" }}>
+          <div className="relative flex items-center justify-center min-w-0 rounded-xl" style={{ background: "radial-gradient(ellipse at center, transparent 35%, rgba(116,87,27,.24) 100%)" }}>
           <img
             src="/pragna-win.jpg"
             alt="Pragna victory"
-            className="w-full flex-1 min-h-0 object-contain md:absolute md:inset-0 md:h-full"
+            className="block w-full h-auto object-contain rounded-lg" style={{ maxHeight: "min(72dvh, 760px)", filter: "drop-shadow(0 12px 24px rgba(0,0,0,.35))" }}
           />
-          <div className="hidden md:block absolute inset-x-0 bottom-0 h-[60%] bg-gradient-to-t from-black/95 via-black/60 to-transparent pointer-events-none" />
-          <div className="relative z-10 shrink-0 flex flex-col items-center text-center px-3 py-3 w-full max-w-xl mx-auto gap-2">
-            <h1 className="pixel-text text-base sm:text-xl md:text-3xl mb-1 text-[#f1c40f] drop-shadow-[0_4px_4px_rgba(0,0,0,0.8)] flex flex-col items-center gap-1 w-full uppercase">
+          </div>
+          <div className="relative flex flex-col items-center text-center px-3 py-4 sm:py-6 w-full max-w-xl mx-auto gap-3 rounded-2xl" style={{ background: "linear-gradient(180deg, transparent, rgba(116,87,27,.24))", border: "1px solid rgba(116,87,27,.24)" }}>
+            <h1 style={{ color: "#f5d58a", fontSize: "clamp(15px, 3.4vw, 28px)", lineHeight: 1.5 }} className="pixel-text mb-1 drop-shadow-[0_4px_4px_rgba(0,0,0,0.8)] flex flex-col items-center gap-1 w-full uppercase">
               <span>🎉 Yo BITCH</span>
               <span>I DID it 🎉</span>
             </h1>
             <p className="pixel-text text-xs md:text-lg mb-2 text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]">
               Happy Birthday! 🎂🌿
             </p>
+            <p className="pixel-text text-xs text-white/90">Score: {score} ★</p>
+            <p className="pixel-text text-[10px] text-white/80">Cookies: {coinsRef.current.filter(c => c.collected).length}/{REQUIRED_COOKIES}</p>
             <button
               onClick={() => {
                 if (winAudioRef.current) {
@@ -630,10 +634,11 @@ export default function PragnaGame() {
                 }
                 setGameState("video");
               }}
-              className="pixel-text bg-secondary text-secondary-foreground px-5 py-3 min-h-[44px] max-w-full rounded-xl text-sm hover:scale-105 transition-transform animate-bounce-slow uppercase"
+              style={{ background: "#e7c46d", color: "#211c12" }} className="pixel-text w-full max-w-xs px-4 py-3 min-h-[48px] rounded-xl text-xs sm:text-sm hover:brightness-110 transition uppercase"
             >
               ▶ SWAG WALK
             </button>
+          </div>
           </div>
         </div>
       )}
@@ -709,15 +714,17 @@ export default function PragnaGame() {
       )}
 
       {gameState === "lost" && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center bg-black overflow-y-auto md:justify-end md:pb-10" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}>
+        <div className="fixed inset-0 z-50 overflow-y-auto" style={{ background: "#21131b", paddingTop: "max(8px, env(safe-area-inset-top))", paddingBottom: "max(8px, env(safe-area-inset-bottom))", paddingLeft: "max(12px, env(safe-area-inset-left))", paddingRight: "max(12px, env(safe-area-inset-right))" }}>
+          <div className="mx-auto grid min-h-full w-full max-w-6xl gap-3 items-center" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))" }}>
+          <div className="relative flex items-center justify-center min-w-0 rounded-xl" style={{ background: "radial-gradient(ellipse at center, transparent 35%, rgba(112,34,57,.25) 100%)" }}>
           <img
             src="/pragna-death.jpg"
             alt="Pragna game over"
-            className="w-full flex-1 min-h-0 object-contain md:absolute md:inset-0 md:h-full"
+            className="block w-full h-auto object-contain rounded-lg" style={{ maxHeight: "min(72dvh, 760px)", filter: "drop-shadow(0 12px 24px rgba(0,0,0,.35))" }}
           />
-          <div className="hidden md:block absolute inset-x-0 bottom-0 h-[60%] bg-gradient-to-t from-black/95 via-black/60 to-transparent pointer-events-none" />
-          <div className="relative z-10 shrink-0 flex flex-col items-center text-center px-3 py-3 w-full max-w-xl mx-auto gap-2">
-            <h1 className="pixel-text text-destructive text-base sm:text-xl md:text-3xl mb-1 drop-shadow-[0_4px_4px_rgba(0,0,0,0.8)] flex flex-col items-center gap-1 w-full">
+          </div>
+          <div className="relative flex flex-col items-center text-center px-3 py-4 sm:py-6 w-full max-w-xl mx-auto gap-3 rounded-2xl" style={{ background: "linear-gradient(180deg, transparent, rgba(112,34,57,.25))", border: "1px solid rgba(112,34,57,.25)" }}>
+            <h1 style={{ color: "#ff929e", fontSize: "clamp(15px, 3.4vw, 28px)", lineHeight: 1.5 }} className="pixel-text mb-1 drop-shadow-[0_4px_4px_rgba(0,0,0,0.8)] flex flex-col items-center gap-1 w-full">
               <span>💀 OH NO! 💀</span>
               <span>PRAGNA DIED!</span>
             </h1>
@@ -725,12 +732,14 @@ export default function PragnaGame() {
             <p className="pixel-text text-[10px] mb-1 text-white/90 drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]">
               Don't give up Pragna! Try again! 💪
             </p>
+            <p className="pixel-text text-[10px] text-white/80">Cookies: {coinsRef.current.filter(c => c.collected).length}/{REQUIRED_COOKIES}</p>
             <button
               onClick={startGame}
-              className="pixel-text bg-destructive text-destructive-foreground px-5 py-3 min-h-[44px] max-w-full rounded-lg text-sm hover:scale-105 transition-transform"
+              style={{ background: "#b43c50", color: "#ffffff" }} className="pixel-text w-full max-w-xs px-4 py-3 min-h-[48px] rounded-xl text-xs sm:text-sm hover:brightness-110 transition uppercase"
             >
               ▶ TRY AGAIN
             </button>
+          </div>
           </div>
         </div>
       )}
