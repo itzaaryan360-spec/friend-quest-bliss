@@ -1,4 +1,4 @@
-// 36 x 48 sprite. Pixel runs are compiled once, outside the animation loop.
+// 36 x 48 base sprite, rendered at 54 x 72 with feet anchored to the collision box. Pixel runs are compiled once, outside the animation loop.
 const palette: Record<string,string> = {
   k:'#211622',d:'#37202d',b:'#55313b',h:'#784448',l:'#ae6b5c',
   s:'#ffbc7e',t:'#dc794f',p:'#ff8279',w:'#fff8df',e:'#8e4221',a:'#fca737',
@@ -87,7 +87,6 @@ const pants=layer(['.kmmmyymmmymmmk','.kommmmooommmmk','kymmmmoooommmmyk','kmmmm
 const leg=layer(['kymmmmk','koooomk','kmyymok','kmmmook','kommmok','.koook.']);
 const shoe=layer(['.knnggkk.','knnwwggwk','knnnnwwwk','kwwwwwwwk','.kkkkkkk.']);
 // Small white chest print, kept on the integer pixel grid.
-const logo=layer(['ww.w.ww.w.w','ww.ww.w.www','w..w.ww.w.w']);
 
 export function drawChibi(ctx:CanvasRenderingContext2D,x:number,y:number,
   frame:number,vx:number,vy:number,right:boolean,shooting:boolean) {
@@ -96,11 +95,21 @@ export function drawChibi(ctx:CanvasRenderingContext2D,x:number,y:number,
   const phase=Math.floor(frame/6)%4;
   const stride=jump ? 3 : run ? [0,3,0,-3][phase] : 0;
   const bob=run ? phase%2 : jump ? 0 : Math.floor(frame/42)%2;
-  const swing=jump ? -2 : run ? -1-bob : bob;
+  const swing=jump ? -2 : run ? Math.round(Math.sin(frame/5)*2)-2 : Math.round(Math.sin(frame/24));
   ctx.save();
-  ctx.translate(Math.round(x)+(right?0:36),Math.round(y));
-  if(!right) ctx.scale(-1,1);
+  ctx.translate(Math.round(x)+18,Math.round(y)+48);
+  ctx.scale(right?1.5:-1.5,1.5);
+  ctx.translate(-18,-48);
   hair(ctx,2+swing,21+bob+(jump?-2:0));
+  // Longer, layered locks behind the shoulders.
+  const wave = Math.round(Math.sin(frame/(run?5:22))*2);
+  for(let i=0;i<13;i++){
+    const hx=2+swing+Math.round(Math.sin(i*.42+wave*.3)*2);
+    const hy=27+i+bob;
+    ctx.fillStyle=palette.k; ctx.fillRect(hx,hy,9-Math.floor(i/4),1);
+    ctx.fillStyle=palette.b; ctx.fillRect(hx+1,hy,5-Math.floor(i/5),1);
+    ctx.fillStyle=palette.h; ctx.fillRect(hx+2,hy,1,1);
+  }
   for(const side of [-1,1]){
     const dx=side*stride;
     const lift=jump ? (side===1?4:2) : dx<0 ? 2 : 0;
@@ -110,7 +119,16 @@ export function drawChibi(ctx:CanvasRenderingContext2D,x:number,y:number,
   }
   pants(ctx,10,35);
   shirt(ctx,9,27+bob);
-  logo(ctx,14,31+bob);
+  // Cargo pockets and seam highlights.
+  for(const side of [-1,1]){
+    const left=side===1?19:10, dx=side*stride;
+    const lift=jump?(side===1?4:2):dx<0?2:0;
+    ctx.fillStyle=palette.o;ctx.fillRect(left+Math.trunc(dx/2)+1,39-lift,5,3);
+    ctx.fillStyle=palette.y;ctx.fillRect(left+Math.trunc(dx/2)+1,39-lift,5,1);
+  }
+  ctx.fillStyle=palette.w;
+  ctx.fillRect(15,30+bob,2,2);ctx.fillRect(19,30+bob,2,2);
+  ctx.fillRect(15,32+bob,6,1);ctx.fillRect(16,33+bob,4,1);ctx.fillRect(17,34+bob,2,1);
   if(shooting){
     ctx.fillStyle=palette.k;
     ctx.fillRect(24,30+bob,9,5);
