@@ -1,3 +1,4 @@
+import { drawChibi } from "./chibi";
 import { useRef, useEffect, useState, useCallback } from "react";
 import rewardFieldImg from "@/assets/reward-field.jpg";
 
@@ -210,91 +211,6 @@ export default function PragnaGame() {
 
     const collides = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
       a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-
-    const drawPixelChar = (x: number, y: number, frame: number) => {
-      const cx = x - cameraRef.current;
-      
-      // Hair (Back volume)
-      ctx.fillStyle = "#1a1a1a";
-      ctx.fillRect(cx + 2, y, 32, 28);
-      
-      // Head (Skin)
-      ctx.fillStyle = "#f8c291";
-      ctx.fillRect(cx + 8, y + 4, 20, 16);
-      
-      // Eyes (Big brown anime eyes)
-      ctx.fillStyle = "#4a2311";
-      ctx.fillRect(cx + 10, y + 10, 6, 6);
-      ctx.fillRect(cx + 20, y + 10, 6, 6);
-      
-      // Eye highlights
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(cx + 12, y + 10, 2, 2);
-      ctx.fillRect(cx + 22, y + 10, 2, 2);
-      ctx.fillRect(cx + 14, y + 14, 2, 2); // Bottom sparkle
-      ctx.fillRect(cx + 24, y + 14, 2, 2);
-      
-      // Smile
-      ctx.fillStyle = "#e67e22";
-      ctx.fillRect(cx + 16, y + 17, 4, 1);
-      
-      // Hair (Front layers / Bangs)
-      ctx.fillStyle = "#151515"; 
-      ctx.fillRect(cx + 4, y + 2, 6, 24); // Left side
-      ctx.fillRect(cx + 26, y + 2, 6, 24); // Right side
-      ctx.fillRect(cx + 8, y + 2, 20, 4);  // Top/Bangs
-
-      // Body (Black T-shirt)
-      ctx.fillStyle = "#2c3e50";
-      ctx.fillRect(cx + 6, y + 20, 24, 14);
-      
-      // T-shirt text / logo ("PRAGNA" mock with white pixels)
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(cx + 8, y + 24, 20, 4);
-      ctx.fillStyle = "#2c3e50";
-      // Cut outs to make it look like text
-      ctx.fillRect(cx + 10, y + 24, 2, 4);
-      ctx.fillRect(cx + 14, y + 24, 2, 4);
-      ctx.fillRect(cx + 18, y + 24, 2, 4);
-      ctx.fillRect(cx + 22, y + 24, 2, 4);
-      
-      // Hands (in pockets)
-      ctx.fillStyle = "#f8c291";
-      ctx.fillRect(cx + 4, y + 30, 4, 4);
-      ctx.fillRect(cx + 28, y + 30, 4, 4);
-
-      // Legs / Baggy Cargo Pants
-      ctx.fillStyle = "#1a252f";
-      const legOffset = Math.floor(frame / 8) % 2 === 0 ? 0 : 3;
-      
-      // Left leg
-      ctx.fillRect(cx + 6, y + 34, 10, 10 - legOffset);
-      // Cargo pocket left
-      ctx.fillStyle = "#2c3e50";
-      ctx.fillRect(cx + 4, y + 36, 4, 6 - legOffset);
-      
-      // Right leg
-      ctx.fillStyle = "#1a252f"; 
-      ctx.fillRect(cx + 20, y + 34, 10, 10 - (3 - legOffset));
-      // Cargo pocket right
-      ctx.fillStyle = "#2c3e50";
-      ctx.fillRect(cx + 28, y + 36, 4, 6 - (3 - legOffset));
-
-      // Shoes (Converse style)
-      // Left shoe
-      ctx.fillStyle = "#1e1e1e"; // Black canvas
-      ctx.fillRect(cx + 4, y + 44 - legOffset, 12, 2);
-      ctx.fillStyle = "#fdfefe"; // White sole
-      ctx.fillRect(cx + 4, y + 46 - legOffset, 12, 2);
-      ctx.fillRect(cx + 2, y + 46 - legOffset, 2, 2); // White toe cap
-      
-      // Right shoe
-      ctx.fillStyle = "#1e1e1e";
-      ctx.fillRect(cx + 20, y + 44 - (3 - legOffset), 12, 2);
-      ctx.fillStyle = "#fdfefe";
-      ctx.fillRect(cx + 20, y + 46 - (3 - legOffset), 12, 2);
-      ctx.fillRect(cx + 32, y + 46 - (3 - legOffset), 2, 2); // White toe cap
-    };
 
     const drawProjectile = (p: Projectile) => {
       const cx = p.x - cameraRef.current;
@@ -741,7 +657,8 @@ export default function PragnaGame() {
       monstersRef.current.forEach(drawMonster);
       projectilesRef.current.forEach(drawProjectile);
       drawFlag();
-      drawPixelChar(p.x, p.y, frameRef.current);
+      drawChibi(ctx, p.x - cameraRef.current, p.y, frameRef.current, p.vx, p.vy,
+        p.facingRight !== false, !!p.lastShot && frameRef.current - p.lastShot < 7);
       drawHUD();
 
       animId = requestAnimationFrame(loop);
