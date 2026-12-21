@@ -602,19 +602,19 @@ export default function PragnaGame() {
       )}
 
       {gameState === "won" && (
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-end pb-12">
+        <div className="fixed inset-0 z-50 flex flex-col items-center bg-black overflow-y-auto md:justify-end md:pb-10" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}>
           <img
             src="/pragna-win.jpg"
             alt="Pragna victory"
-            className="absolute inset-0 w-full h-full object-cover"
+            className="w-full flex-1 min-h-0 object-contain md:absolute md:inset-0 md:h-full"
           />
-          <div className="absolute inset-x-0 bottom-0 h-[60%] bg-gradient-to-t from-black/95 via-black/60 to-transparent" />
-          <div className="relative z-10 flex flex-col items-center text-center px-4 w-full">
-            <h1 className="pixel-text text-2xl md:text-4xl mb-4 text-[#f1c40f] drop-shadow-[0_4px_4px_rgba(0,0,0,0.8)] flex flex-col items-center gap-2 w-full uppercase">
+          <div className="hidden md:block absolute inset-x-0 bottom-0 h-[60%] bg-gradient-to-t from-black/95 via-black/60 to-transparent pointer-events-none" />
+          <div className="relative z-10 shrink-0 flex flex-col items-center text-center px-3 py-3 w-full max-w-xl mx-auto gap-2">
+            <h1 className="pixel-text text-base sm:text-xl md:text-3xl mb-1 text-[#f1c40f] drop-shadow-[0_4px_4px_rgba(0,0,0,0.8)] flex flex-col items-center gap-1 w-full uppercase">
               <span>🎉 Yo BITCH</span>
               <span>I DID it 🎉</span>
             </h1>
-            <p className="pixel-text text-sm md:text-lg mb-8 text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]">
+            <p className="pixel-text text-xs md:text-lg mb-2 text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]">
               Happy Birthday! 🎂🌿
             </p>
             <button
@@ -625,7 +625,7 @@ export default function PragnaGame() {
                 }
                 setGameState("video");
               }}
-              className="pixel-text bg-secondary text-secondary-foreground px-8 py-4 rounded-xl text-sm hover:scale-105 transition-transform animate-bounce-slow uppercase"
+              className="pixel-text bg-secondary text-secondary-foreground px-5 py-3 min-h-[44px] max-w-full rounded-xl text-sm hover:scale-105 transition-transform animate-bounce-slow uppercase"
             >
               ▶ SWAG WALK
             </button>
@@ -704,25 +704,25 @@ export default function PragnaGame() {
       )}
 
       {gameState === "lost" && (
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-end pb-10">
+        <div className="fixed inset-0 z-50 flex flex-col items-center bg-black overflow-y-auto md:justify-end md:pb-10" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}>
           <img
             src="/pragna-death.jpg"
             alt="Pragna game over"
-            className="absolute inset-0 w-full h-full object-cover"
+            className="w-full flex-1 min-h-0 object-contain md:absolute md:inset-0 md:h-full"
           />
-          <div className="absolute inset-x-0 bottom-0 h-[60%] bg-gradient-to-t from-black/95 via-black/50 to-transparent" />
-          <div className="relative z-10 flex flex-col items-center justify-center text-center px-4 w-full pb-2">
-            <h1 className="pixel-text text-destructive text-xl md:text-3xl mb-4 drop-shadow-[0_4px_4px_rgba(0,0,0,0.8)] flex flex-col items-center gap-2 w-full">
+          <div className="hidden md:block absolute inset-x-0 bottom-0 h-[60%] bg-gradient-to-t from-black/95 via-black/60 to-transparent pointer-events-none" />
+          <div className="relative z-10 shrink-0 flex flex-col items-center text-center px-3 py-3 w-full max-w-xl mx-auto gap-2">
+            <h1 className="pixel-text text-destructive text-base sm:text-xl md:text-3xl mb-1 drop-shadow-[0_4px_4px_rgba(0,0,0,0.8)] flex flex-col items-center gap-1 w-full">
               <span>💀 OH NO! 💀</span>
               <span>PRAGNA DIED!</span>
             </h1>
-            <p className="pixel-text text-xs mb-2 text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]">Score: {score} ★</p>
-            <p className="pixel-text text-[10px] mb-4 text-white/90 drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]">
+            <p className="pixel-text text-xs mb-0 text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]">Score: {score} ★</p>
+            <p className="pixel-text text-[10px] mb-1 text-white/90 drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]">
               Don't give up Pragna! Try again! 💪
             </p>
             <button
               onClick={startGame}
-              className="pixel-text bg-destructive text-destructive-foreground px-8 py-4 rounded-lg text-sm hover:scale-105 transition-transform"
+              className="pixel-text bg-destructive text-destructive-foreground px-5 py-3 min-h-[44px] max-w-full rounded-lg text-sm hover:scale-105 transition-transform"
             >
               ▶ TRY AGAIN
             </button>
